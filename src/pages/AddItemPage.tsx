@@ -1,0 +1,218 @@
+import { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Plus, Sparkles, ArrowLeft } from 'lucide-react';
+import { useFriggo } from '@/contexts/FriggoContext';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { ItemCategory, ItemLocation, MaturationLevel } from '@/types/friggo';
+import { toast } from 'sonner';
+import { getSmartExpiration, dailyConsumptionDefaults } from '@/data/brazilianRecipes';
+import { useNavigate } from 'react-router-dom';
+import { PageTransition } from '@/components/PageTransition';
+
+export default function AddItemPage() {
+    const navigate = useNavigate();
+    const { addItem, onboardingData } = useFriggo();
+    const { language } = useLanguage();
+    const [name, setName] = useState('');
+    const [category, setCategory] = useState<ItemCategory>('fruit');
+    const [location, setLocation] = useState<ItemLocation>('fridge');
+    const [quantity, setQuantity] = useState('1');
+    const [unit, setUnit] = useState('unidades');
+    const [expirationDays, setExpirationDays] = useState('7');
+    const [maturation, setMaturation] = useState<MaturationLevel | ''>('');
+    const [minStock, setMinStock] = useState('');
+    const [dailyConsumption, setDailyConsumption] = useState('');
+    const [isCooked, setIsCooked] = useState(false);
+
+    const labels = {
+        'pt-BR': {
+            addItem: 'Adicionar Item', name: 'Nome', placeholder: 'Ex: Maçã, Leite, Arroz...',
+            category: 'Categoria', location: 'Local', quantity: 'Quantidade', unit: 'Unidade',
+            expiresIn: 'Vence em (dias)', aiCalc: 'Calculado automaticamente pela IA',
+            minStock: 'Estoque Mínimo', dailyUse: 'Uso/dia', maturation: 'Maturação',
+            selectMat: 'Selecione...', green: 'Verde', ripe: 'Maduro', veryRipe: 'Muito Maduro',
+            overripe: 'Passado', add: 'Adicionar Item', added: 'adicionado!', enterName: 'Digite o nome do item',
+            units: 'Unidades', kg: 'Kg', grams: 'Gramas', liters: 'Litros', ml: 'mL', portions: 'Porções',
+            fruit: 'Fruta', vegetable: 'Legume/Verdura', meat: 'Carne', dairy: 'Laticínio',
+            cooked: 'Comida Pronta', frozen: 'Congelado', beverage: 'Bebida', pantry: 'Dispensa',
+            cleaning: 'Limpeza', hygiene: 'Higiene',
+            fridge: 'Geladeira', freezer: 'Freezer', pantryLoc: 'Dispensa', cleaningArea: 'Área de Limpeza',
+        },
+        en: {
+            addItem: 'Add Item', name: 'Name', placeholder: 'Ex: Apple, Milk, Rice...',
+            category: 'Category', location: 'Location', quantity: 'Quantity', unit: 'Unit',
+            expiresIn: 'Expires in (days)', aiCalc: 'Automatically calculated by AI',
+            minStock: 'Min Stock', dailyUse: 'Daily use', maturation: 'Maturation',
+            selectMat: 'Select...', green: 'Green', ripe: 'Ripe', veryRipe: 'Very Ripe',
+            overripe: 'Overripe', add: 'Add Item', added: 'added!', enterName: 'Enter the item name',
+            units: 'Units', kg: 'Kg', grams: 'Grams', liters: 'Liters', ml: 'mL', portions: 'Portions',
+            fruit: 'Fruit', vegetable: 'Vegetable', meat: 'Meat', dairy: 'Dairy',
+            cooked: 'Prepared Food', frozen: 'Frozen', beverage: 'Beverage', pantry: 'Pantry',
+            cleaning: 'Cleaning', hygiene: 'Hygiene',
+            fridge: 'Fridge', freezer: 'Freezer', pantryLoc: 'Pantry', cleaningArea: 'Cleaning Area',
+        },
+        es: {
+            addItem: 'Agregar Artículo', name: 'Nombre', placeholder: 'Ej: Manzana, Leche, Arroz...',
+            category: 'Categoría', location: 'Ubicación', quantity: 'Cantidad', unit: 'Unidad',
+            expiresIn: 'Vence en (días)', aiCalc: 'Calculado automáticamente por IA',
+            minStock: 'Stock Mínimo', dailyUse: 'Uso/día', maturation: 'Maduración',
+            selectMat: 'Seleccionar...', green: 'Verde', ripe: 'Maduro', veryRipe: 'Muy Maduro',
+            overripe: 'Pasado', add: 'Agregar Artículo', added: '¡agregado!', enterName: 'Ingresa el nombre del artículo',
+            units: 'Unidades', kg: 'Kg', grams: 'Gramos', liters: 'Litros', ml: 'mL', portions: 'Porciones',
+            fruit: 'Fruta', vegetable: 'Verdura', meat: 'Carne', dairy: 'Lácteo',
+            cooked: 'Comida Preparada', frozen: 'Congelado', beverage: 'Bebida', pantry: 'Despensa',
+            cleaning: 'Limpieza', hygiene: 'Higiene',
+            fridge: 'Nevera', freezer: 'Congelador', pantryLoc: 'Despensa', cleaningArea: 'Área de Limpieza',
+        },
+    };
+
+    const l = labels[language];
+
+    const categories: { value: ItemCategory; label: string }[] = [
+        { value: 'fruit', label: l.fruit }, { value: 'vegetable', label: l.vegetable },
+        { value: 'meat', label: l.meat }, { value: 'dairy', label: l.dairy },
+        { value: 'cooked', label: l.cooked }, { value: 'frozen', label: l.frozen },
+        { value: 'beverage', label: l.beverage }, { value: 'pantry', label: l.pantry },
+        { value: 'cleaning', label: l.cleaning }, { value: 'hygiene', label: l.hygiene },
+    ];
+
+    const locations: { value: ItemLocation; label: string }[] = [
+        { value: 'fridge', label: l.fridge }, { value: 'freezer', label: l.freezer },
+        { value: 'pantry', label: l.pantryLoc }, { value: 'cleaning', label: l.cleaningArea },
+    ];
+
+    useEffect(() => {
+        if (name.trim().length > 2) {
+            const smartDays = getSmartExpiration(name, location, category === 'cooked');
+            setExpirationDays(smartDays.toString());
+            setIsCooked(category === 'cooked');
+            const normalizedName = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const defaultConsumption = Object.entries(dailyConsumptionDefaults).find(([key]) => normalizedName.includes(key));
+            if (defaultConsumption) {
+                const residents = onboardingData?.residents || 2;
+                setDailyConsumption((defaultConsumption[1].perPerson * residents).toFixed(1));
+            }
+        }
+    }, [name, location, category, onboardingData]);
+
+    const handleSubmit = () => {
+        if (!name.trim()) { toast.error(l.enterName); return; }
+        const expirationDate = new Date();
+        expirationDate.setDate(expirationDate.getDate() + parseInt(expirationDays));
+        addItem({
+            name: name.trim(), category, location, quantity: parseFloat(quantity) || 1, unit,
+            addedDate: new Date(), expirationDate: parseInt(expirationDays) > 0 ? expirationDate : undefined,
+            maturation: maturation || undefined, minStock: minStock ? parseFloat(minStock) : undefined,
+            dailyConsumption: dailyConsumption ? parseFloat(dailyConsumption) : undefined, isCooked,
+        });
+        toast.success(`${name} ${l.added}`);
+        navigate(-1);
+    };
+
+    const showMaturation = category === 'fruit' || category === 'vegetable';
+    const showConsumption = category === 'hygiene' || category === 'cleaning' || category === 'pantry';
+
+    return (
+        <PageTransition direction="up" className="min-h-screen bg-background pb-20">
+            <header className="sticky top-0 z-50 flex items-center gap-3 bg-background/80 px-4 py-4 backdrop-blur-md border-b border-gray-200">
+                <button onClick={() => navigate(-1)} className="flex h-10 w-10 items-center justify-center rounded-full text-foreground hover:bg-muted active:scale-95 transition-all">
+                    <ArrowLeft className="h-5 w-5" />
+                </button>
+                <h1 className="flex items-center gap-2 text-lg font-bold">
+                    <Plus className="h-5 w-5 text-primary" />
+                    {l.addItem}
+                </h1>
+            </header>
+
+            <main className="mt-2 space-y-4 px-6 pb-24 max-w-lg mx-auto">
+                <div className="space-y-2">
+                    <Label htmlFor="name" className="text-sm font-semibold">{l.name}</Label>
+                    <Input id="name" placeholder={l.placeholder} value={name} onChange={(e) => setName(e.target.value)} className="h-14 rounded-md border-gray-200 bg-white dark:bg-card text-base focus:ring-primary shadow-sm" />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                        <Label className="text-sm font-semibold">{l.category}</Label>
+                        <Select value={category} onValueChange={(v) => setCategory(v as ItemCategory)}>
+                            <SelectTrigger className="h-14 rounded-md border-gray-200 bg-white dark:bg-card shadow-sm"><SelectValue /></SelectTrigger>
+                            <SelectContent>{categories.map((cat) => <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>)}</SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-2">
+                        <Label className="text-sm font-semibold">{l.location}</Label>
+                        <Select value={location} onValueChange={(v) => setLocation(v as ItemLocation)}>
+                            <SelectTrigger className="h-14 rounded-md border-gray-200 bg-white dark:bg-card shadow-sm"><SelectValue /></SelectTrigger>
+                            <SelectContent>{locations.map((loc) => <SelectItem key={loc.value} value={loc.value}>{loc.label}</SelectItem>)}</SelectContent>
+                        </Select>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                        <Label htmlFor="quantity" className="text-sm font-semibold">{l.quantity}</Label>
+                        <Input id="quantity" type="number" min="0" step="0.5" value={quantity} onChange={(e) => setQuantity(e.target.value)} className="h-14 rounded-md border-gray-200 bg-white dark:bg-card text-base shadow-sm" />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="unit" className="text-sm font-semibold">{l.unit}</Label>
+                        <Select value={unit} onValueChange={setUnit}>
+                            <SelectTrigger className="h-14 rounded-md border-gray-200 bg-white dark:bg-card shadow-sm"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="unidades">{l.units}</SelectItem>
+                                <SelectItem value="kg">{l.kg}</SelectItem>
+                                <SelectItem value="g">{l.grams}</SelectItem>
+                                <SelectItem value="litros">{l.liters}</SelectItem>
+                                <SelectItem value="ml">{l.ml}</SelectItem>
+                                <SelectItem value="porções">{l.portions}</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
+
+                <div className="space-y-2">
+                    <Label htmlFor="expiration" className="flex items-center gap-2 text-sm font-semibold">{l.expiresIn}<Sparkles className="h-3.5 w-3.5 text-primary" /></Label>
+                    <Input id="expiration" type="number" min="0" value={expirationDays} onChange={(e) => setExpirationDays(e.target.value)} className="h-14 rounded-md border-gray-200 bg-white dark:bg-card text-base shadow-sm" />
+                    <p className="text-xs text-gray-500">{l.aiCalc}</p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                        <Label htmlFor="minStock" className="text-sm font-semibold">{l.minStock}</Label>
+                        <Input id="minStock" type="number" min="0" step="0.5" placeholder="Ex: 2" value={minStock} onChange={(e) => setMinStock(e.target.value)} className="h-14 rounded-md border-gray-200 bg-white dark:bg-card text-base shadow-sm" />
+                    </div>
+                    {showConsumption && (
+                        <div className="space-y-2">
+                            <Label htmlFor="dailyConsumption" className="text-sm font-semibold">{l.dailyUse}</Label>
+                            <Input id="dailyConsumption" type="number" min="0" step="0.1" placeholder="Ex: 0.5" value={dailyConsumption} onChange={(e) => setDailyConsumption(e.target.value)} className="h-14 rounded-md border-gray-200 bg-white dark:bg-card text-base shadow-sm" />
+                        </div>
+                    )}
+                </div>
+
+                {showMaturation && (
+                    <div className="space-y-2">
+                        <Label className="text-sm font-semibold">{l.maturation}</Label>
+                        <Select value={maturation} onValueChange={(v) => setMaturation(v as MaturationLevel)}>
+                            <SelectTrigger className="h-14 rounded-md border-gray-200 bg-white dark:bg-card shadow-sm"><SelectValue placeholder={l.selectMat} /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="green">{l.green}</SelectItem>
+                                <SelectItem value="ripe">{l.ripe}</SelectItem>
+                                <SelectItem value="very-ripe">{l.veryRipe}</SelectItem>
+                                <SelectItem value="overripe">{l.overripe}</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                )}
+
+                <div className="fixed bottom-0 left-0 right-0 p-4 border-t border-gray-200 bg-background/80 backdrop-blur-md z-50">
+                    <div className="max-w-base mx-auto">
+                        <Button onClick={handleSubmit} className="w-full rounded-md h-14 text-base font-bold shadow-sm transition-all active:scale-[0.98]">
+                            {l.add}
+                        </Button>
+                    </div>
+                </div>
+            </main>
+        </PageTransition>
+    );
+}
